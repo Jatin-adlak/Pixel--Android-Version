@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verify your college email · PIXEL</title>
+  <style nonce="{{ nonce }}">
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #181a1d; color: #f7f4eb; font: 16px/1.5 system-ui,sans-serif; }
+    main { max-width: 460px; margin: 8vh auto; padding: 24px; }
+    .brand { font-size: 30px; font-weight: 700; }
+    h1 { font-size: 28px; line-height: 1.15; }
+    p { color: #b9bec7; }
+    label { display: block; margin: 20px 0 8px; font-weight: 600; }
+    input { width: 100%; padding: 14px; border: 1px solid #626978; color: #f7f4eb; background: #252a33; font: inherit; }
+    button { width: 100%; margin-top: 24px; padding: 14px; border: 2px solid #f7f4eb; background: #2563eb; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .5; }
+    #message { white-space: pre-line; }
+    a { color: #a6c3ff; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="brand">PIXEL</div>
+  <h1>Verify your college email.</h1>
+  <p>Choose a password with at least 12 characters, then return to the PIXEL app to sign in.</p>
+  <form id="verify-form">
+    <label for="password">Choose password</label>
+    <input id="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+    <label for="confirm">Confirm password</label>
+    <input id="confirm" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+    <button id="submit" type="submit">Verify college email</button>
+  </form>
+  <p id="message" role="status" aria-live="polite"></p>
+  <p id="done" hidden>You can now sign in with your college email and password. <a href="pixelmobile://">Open PIXEL</a></p>
+</main>
+<script nonce="{{ nonce }}">
+  const form = document.getElementById('verify-form');
+  const button = document.getElementById('submit');
+  const message = document.getElementById('message');
+  const token = new URLSearchParams(window.location.search).get('token');
+  if (!token) {
+    button.disabled = true;
+    message.textContent = 'Open the verification link from your PIXEL email. If it has expired, request a new link in the app.';
+  }
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const password = document.getElementById('password');
+    const confirm = document.getElementById('confirm');
+    if (password.value !== confirm.value) {
+      message.textContent = 'Your passwords do not match.';
+      return;
+    }
+    button.disabled = true;
+    message.textContent = 'Verifying your email…';
+    try {
+      const response = await fetch('/api/v1/auth/verify/', {
+        method: 'POST', credentials: 'omit',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({token, password: password.value})
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        const details = Object.values(data).flat().filter(value => typeof value === 'string');
+        throw new Error(details.join('\n') || 'Verification could not be completed. Please try again.');
+      }
+      password.value = '';
+      confirm.value = '';
+      form.hidden = true;
+      message.textContent = 'Your college email is verified.';
+      document.getElementById('done').hidden = false;
+      window.history.replaceState({}, '', '/auth/verify');
+    } catch (error) {
+      message.textContent = error instanceof TypeError ? 'Check your connection and try again.' : error.message;
+      button.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
