@@ -153,6 +153,7 @@ EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
 EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "true").lower() == "true"
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "")
 EMAIL_TIMEOUT = 10
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "PIXEL <pixel.club@sait.ac.in>")
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
@@ -208,12 +209,15 @@ if not DEBUG:
         or SECRET_KEY.startswith("django-insecure-")
     ):
         raise RuntimeError("Production requires a strong random Django secret.")
-    if (
+    if EMAIL_BACKEND == "apps.accounts.email_backend.EmailBackend":
+        if not BREVO_API_KEY:
+            raise RuntimeError("Production HTTPS email delivery requires BREVO_API_KEY.")
+    elif (
         not EMAIL_HOST
         or EMAIL_BACKEND != "django.core.mail.backends.smtp.EmailBackend"
         or not EMAIL_USE_TLS
     ):
-        raise RuntimeError("Production requires SMTP email delivery over TLS.")
+        raise RuntimeError("Production requires configured HTTPS email or SMTP over TLS.")
     if not cache_url:
         raise RuntimeError("Production requires a shared Redis cache for rate limits.")
     if not ALLOWED_HOSTS or any(not host or host.startswith((".", "*")) for host in ALLOWED_HOSTS):

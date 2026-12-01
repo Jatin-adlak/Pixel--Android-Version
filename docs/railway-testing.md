@@ -20,13 +20,17 @@ metadata and media stores. No APK has been built or service deployed yet.
    startup time for model loading and migrations.
 6. Enter the secret variables in Railway, never in Git or chat: fresh random
    DJANGO_SECRET_KEY, pooled DATABASE_URL, direct DATABASE_DIRECT_URL, Google
-   client credentials and SMTP settings. Configure DEBUG=false, exact allowed
+   client credentials and email API settings. Configure DEBUG=false, exact allowed
    API host, HTTPS BACKEND_URL/FRONTEND_URL/CORS_ALLOWED_ORIGINS and the trusted
    HTTPS proxy setting after verifying Railway ingress. Keep proxy count 0 until
    forwarded client-address handling is verified. For an Android-only test,
    FRONTEND_URL can use the same API origin; a browser frontend is not hosted.
-7. Set FACE_WORKER_NODE_ID to a new Railway-only identifier. Supply real SMTP
-   over TLS. Enable PIXEL_PUSH_ENABLED only when push credentials are configured.
+7. Set FACE_WORKER_NODE_ID to a new Railway-only identifier. Railway Trial blocks
+   outbound SMTP: use EMAIL_BACKEND=apps.accounts.email_backend.EmailBackend,
+   a private BREVO_API_KEY, and a verified DEFAULT_FROM_EMAIL sender. Provider
+   approval and any required college-domain DNS authentication must be completed
+   before email delivery is considered working. Enable PIXEL_PUSH_ENABLED only
+   when push credentials are configured.
 8. Register the hosted Google callback and reconnect Drive from the hosted admin
    session. Existing local Drive OAuth files are not in the container image.
    Service-account reads, if used, require a securely mounted JSON credential
