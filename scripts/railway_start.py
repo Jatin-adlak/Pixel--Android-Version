@@ -48,7 +48,7 @@ def main():
         ["gunicorn", "config.wsgi:application", "--bind", f"0.0.0.0:{port}",
          "--worker-class", "gthread", "--workers", "1", "--threads", "4",
          "--timeout", "120", "--access-logfile", "/dev/null"],
-        [sys.executable, "manage.py", "run_face_worker"],
+        [sys.executable, "manage.py", "run_face_worker", "--wait-for-lease"],
         [sys.executable, "manage.py", "sync_event_media"],
     ]
     children = []

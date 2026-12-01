@@ -1,3 +1,4 @@
+import signal
 import time
 import uuid
 from datetime import timedelta
@@ -18,13 +19,15 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--once", action="store_true")
+        parser.add_argument("--wait-for-lease", action="store_true")
 
     def handle(self, *args, **options):
         get_engine()  # Verify pinned models before advertising readiness.
         token = uuid.uuid4()
         state, _ = FaceWorkerState.objects.get_or_create(node_id=settings.FACE_WORKER_NODE_ID)
-        if (
-            not FaceWorkerState.objects.filter(pk=state.pk)
+        deadline = time.monotonic() + (180 if options["wait_for_lease"] else 0)
+        while not (
+            FaceWorkerState.objects.filter(pk=state.pk)
             .filter(Q(lease_until__isnull=True) | Q(lease_until__lt=timezone.now()))
             .update(
                 token=token,
@@ -32,7 +35,9 @@ class Command(BaseCommand):
                 last_seen_at=timezone.now(),
             )
         ):
-            raise CommandError("A face worker is already running.")
+            if time.monotonic() >= deadline:
+                raise CommandError("A face worker is already running.")
+            time.sleep(2)
 
         last_heartbeat = 0.0
 
@@ -47,6 +52,12 @@ class Command(BaseCommand):
                 raise CommandError("Face worker lease was lost.")
             last_heartbeat = now
 
+        previous_term = signal.getsignal(signal.SIGTERM)
+
+        def terminate(_signal, _frame):
+            raise KeyboardInterrupt
+
+        signal.signal(signal.SIGTERM, terminate)
         try:
             self.stdout.write("Face matching worker ready (local inference).")
             next_cleanup, next_index = 0.0, 0.0
@@ -86,6 +97,7 @@ class Command(BaseCommand):
         except KeyboardInterrupt:
             pass
         finally:
+            signal.signal(signal.SIGTERM, previous_term)
             FaceWorkerState.objects.filter(pk=state.pk, token=token).update(
                 lease_until=None, token=None, last_seen_at=None
             )
