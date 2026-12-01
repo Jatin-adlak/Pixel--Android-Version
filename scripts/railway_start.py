@@ -19,6 +19,12 @@ def main():
     if os.geteuid() == 0:
         os.chown(private, 10001, 10001)
         os.chmod(private, 0o700)
+        credential = private / "drive-oauth.json"
+        if credential.is_symlink():
+            raise RuntimeError("Drive credentials must not be a symlink.")
+        if credential.is_file():
+            os.chown(credential, 10001, 10001)
+            os.chmod(credential, 0o600)
         os.setgroups([])
         os.setgid(10001)
         os.setuid(10001)
