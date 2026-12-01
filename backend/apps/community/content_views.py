@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.db.models import Count, Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -90,6 +91,7 @@ class CommentsView(MemberView):
         )
         return page(request, comments, lambda c: comment_data(c, request.user))
 
+    @transaction.atomic
     def post(self, request, pk):
         item = get_object_or_404(visible(request.user), pk=pk)
         text = request.data.get("text")
@@ -110,6 +112,10 @@ class CommentsView(MemberView):
 
 
 class CommentView(MemberView):
+    def get(self, request, pk):
+        item = get_object_or_404(Comment, pk=pk, publication__in=visible())
+        return Response(comment_data(item, request.user))
+
     def delete(self, request, pk):
         item = get_object_or_404(Comment, pk=pk, publication__in=visible())
         if item.author != request.user and not is_administrator(request.user):

@@ -54,6 +54,10 @@ web-build/
 !.env.example
 
 credentials.json
+*service-account*.json
+*firebase-adminsdk*.json
+credentials/
+pixel-confidential/
 client_secret*.json
 *.jks
 *.keystore

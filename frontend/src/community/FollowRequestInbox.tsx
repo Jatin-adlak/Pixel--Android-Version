@@ -1,4 +1,3 @@
-import { Feather } from "@expo/vector-icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { ContentSkeleton } from "../pixel/loading/Loading";
@@ -6,12 +5,13 @@ import MemberRow from "./MemberRow";
 import { api, API_URL } from "../auth/api";
 import { useAuth } from "../auth/AuthProvider";
 import DesignedButton from "../pixel/DesignedButton";
+import InboxEmptyState from "../pixel/InboxEmptyState";
 import { palette } from "../pixel/data";
 import type { Page, Person } from "./types";
 
 type FollowRequest = { id: number; user: Person; mandatory: boolean };
 
-export function useFollowRequests() {
+export function useFollowRequests(onResponse?: () => void) {
   const { user } = useAuth();
   const memberId =
     user?.email_verified && user.profile_completed ? user.id : null;
@@ -80,7 +80,10 @@ export function useFollowRequests() {
       setBusy(false);
       setLoading(false);
     }
-    if (updated) await refresh();
+    if (updated) {
+      onResponse?.();
+      await refresh();
+    }
   };
   const more = async () => {
     if (!next || operation.current) return;
@@ -127,12 +130,6 @@ export default function FollowRequestInbox({
   const theme = dark ? palette.dark : palette.light;
   return (
     <View style={{ gap: 16 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
-        <Feather name="user-plus" size={18} color={palette.blue} />
-        <Text style={{ color: theme.text, fontSize: 15, fontWeight: "700" }}>
-          Follow requests{inbox.count ? ` · ${inbox.count}` : ""}
-        </Text>
-      </View>
       {inbox.loading && !inbox.requests.length && (
         <ContentSkeleton dark={dark} />
       )}
@@ -140,9 +137,7 @@ export default function FollowRequestInbox({
         <Text style={{ color: "#DA6174", fontSize: 13 }}>{inbox.error}</Text>
       )}
       {!inbox.loading && !inbox.error && !inbox.requests.length && (
-        <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 20 }}>
-          You’re all caught up. New follow requests will appear here.
-        </Text>
+        <InboxEmptyState dark={dark} icon="user-plus" label="No pending follow requests" />
       )}
       {inbox.requests.map((request) => (
         <View

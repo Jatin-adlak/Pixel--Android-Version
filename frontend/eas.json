@@ -3,13 +3,21 @@
     "appVersionSource": "remote"
   },
   "build": {
+    "preview-arm64": {
+      "extends": "preview",
+      "env": { "PIXEL_ANDROID_ARM64_ONLY": "1" }
+    },
     "preview": {
+      "environment": "preview",
+      "env": { "PIXEL_REQUIRE_ANDROID_PUSH": "1" },
       "distribution": "internal",
       "android": {
         "buildType": "apk"
       }
     },
     "production": {
+      "environment": "production",
+      "env": { "PIXEL_REQUIRE_ANDROID_PUSH": "1" },
       "autoIncrement": true,
       "android": {
         "buildType": "app-bundle"

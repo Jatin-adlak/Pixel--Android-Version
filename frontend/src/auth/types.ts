@@ -8,6 +8,7 @@ export type CampusUser = {
   year: string;
   bio: string;
   email_verified: boolean;
+  push_eligible: boolean;
   profile_completed: boolean;
   tour_completed: boolean;
   onboarding_step: "username" | "profile" | "tour" | "complete";

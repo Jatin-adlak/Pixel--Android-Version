@@ -1,8 +1,9 @@
-import { Feather } from "@expo/vector-icons";
+import Feather from "@expo/vector-icons/Feather";
 import { useState } from "react";
 import { Pressable, ScrollView, Switch, Text, View } from "react-native";
 import DesignedButton from "./DesignedButton";
 import { useAuth } from "../auth/AuthProvider";
+import PhoneNotificationSettings from "../notifications/PhoneNotificationSettings";
 import { useAppInbox } from "./AppInboxContext";
 import AppModal from "./AppModal";
 import BackNavigation from "./BackNavigation";
@@ -10,7 +11,7 @@ import PageHeader from "./PageHeader";
 import { palette } from "./data";
 
 export default function ProfileSettings({ close }: { close: () => void }) {
-  const { dark, refraction, setDark, setRefraction } = useAppInbox();
+  const { dark, refraction, setDark, setRefraction, phone } = useAppInbox();
   const { logout } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -117,6 +118,7 @@ export default function ProfileSettings({ close }: { close: () => void }) {
               </View>
             ))}
           </View>
+          {phone.status !== "unavailable" && <PhoneNotificationSettings dark={dark} phone={phone} />}
           <Pressable
             accessibilityRole="button"
             disabled={busy}

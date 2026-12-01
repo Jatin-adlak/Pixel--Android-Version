@@ -136,6 +136,7 @@ def user_data(user):
         "profile_completed": user.profile_completed,
         "tour_completed": user.tour_completed,
         "email_verified": user.email_verified,
+        "push_eligible": user.email != settings.MAIN_ADMIN_EMAIL,
         "onboarding_step": "username"
         if not user.username
         else "profile"

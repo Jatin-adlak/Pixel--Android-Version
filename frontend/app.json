@@ -1,8 +1,8 @@
 {
   "expo": {
     "name": "Pixel",
-    "slug": "pixel-mobile",
-    "owner": "kanishk_kukreja",
+    "slug": "pixel",
+    "owner": "pixel-clubs-team",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/pixel-logo.png",
@@ -12,7 +12,7 @@
       "supportsTablet": true
     },
     "android": {
-      "package": "com.jatinadlak.pixel",
+      "package": "in.ac.sait.pixel",
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/pixel-logo.png",
@@ -38,6 +38,7 @@
       ],
       "expo-secure-store",
       "expo-video",
+      ["expo-notifications", { "defaultChannel": "pixel-updates", "color": "#2563EB" }],
       [
         "expo-image-picker",
         {
@@ -58,7 +59,7 @@
         }
       },
       "eas": {
-        "projectId": "778807f3-c746-4875-ab9b-e353ca71bf1d"
+        "projectId": "23cc4881-34b9-4a0a-85d5-25ae47c7cbc2"
       }
     }
   }

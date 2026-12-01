@@ -1,5 +1,5 @@
 import Modal from "./AppModal";
-import { Feather } from '@expo/vector-icons';
+import Feather from '@expo/vector-icons/Feather';
 import {
     Canvas,
     LinearGradient,
@@ -45,6 +45,7 @@ export type PixelNotification = {
   target: number;
   createdAt: number;
   actor?: string;
+  categoryLabel?: string;
   read: boolean;
 };
 
@@ -634,6 +635,9 @@ export type DrawerProps = {
   onRequests?: () => void;
   requestContent?: React.ReactNode;
   requestCount?: number;
+  unreadCount?: number;
+  inboxStatus?: React.ReactNode;
+  filters?: React.ReactNode;
 };
 
 export function NotificationDrawer({
@@ -647,6 +651,9 @@ export function NotificationDrawer({
   onRequests,
   requestContent,
   requestCount = 0,
+  unreadCount,
+  inboxStatus,
+  filters,
 }: DrawerProps) {
   const safe = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -656,7 +663,7 @@ export function NotificationDrawer({
   const reduceMotion = useReducedMotion();
   const progress = useSharedValue(0);
   const closing = useRef(false);
-  const unread = items.filter(item => !item.read).length;
+  const unread = unreadCount ?? items.filter(item => !item.read).length;
 
   useEffect(() => {
     progress.value = withTiming(1, {
@@ -725,86 +732,51 @@ export function NotificationDrawer({
             {
               width: panelWidth,
               top: safe.top + 60,
-              paddingTop: 6,
+              paddingTop: 12,
               paddingBottom: safe.bottom + 12,
               backgroundColor: theme.background,
+              borderColor: theme.line,
             },
             panelStyle,
           ]}
         >
-         <View
-  style={[
-    s.row,
-    {
-      height: 52,
-      justifyContent: 'space-between',
-      paddingLeft: 18,
-      paddingRight: 20,
-    },
-  ]}
->
-            <View>
-              <Text
-                style={[s.drawerTitle, { color: theme.text }]}
-              >
-                Your inbox
-              </Text>
-              <Text style={[s.small, { color: theme.muted }]}>
-                {requestCount
-                  ? `${requestCount} pending follow request${requestCount === 1 ? '' : 's'}`
-                  : unread ? `${unread} unread`
-                  : 'You’re all caught up'}
-              </Text>
-            </View>
-
+          <View style={s.inboxHeader}>
+            <Text accessibilityRole="header" style={[s.drawerTitle, { color: theme.text }]}>
+              Your inbox
+            </Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Close notifications"
-              style={s.iconButton}
+              style={({ pressed }) => [
+                s.inboxClose,
+                { borderColor: theme.line, backgroundColor: pressed ? theme.surface : theme.background },
+              ]}
               onPress={() => closeThen()}
             >
-              <Feather
-                name="x"
-                size={23}
-                color={theme.text}
-              />
+              <Feather name="x" size={20} color={theme.text} />
             </Pressable>
           </View>
 
-          <View
-            style={[
-              s.row,
-              {
-                paddingHorizontal: 18,
-                justifyContent: 'space-between',
-              },
-            ]}
-          >
-            <Text style={[s.label, { color: theme.text }]}>
-              Notifications
-            </Text>
-
-            <Pressable
-              accessibilityRole="button"
-              disabled={!unread}
-              onPress={onMarkAllRead}
-              style={{
-                paddingVertical: 14,
-                opacity: unread ? 1 : 0.4,
-              }}
-            >
-              <Text
-                style={{
-                  color: palette.blue,
-                  fontSize: 12,
-                  fontWeight: '700',
-                }}
+          {unread > 0 && (
+            <View style={s.inboxSummary}>
+              <Text style={[s.small, { color: theme.muted }]}>{unread} unread</Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={onMarkAllRead}
+                style={s.inboxReadAction}
               >
-                Mark all read
-              </Text>
-            </Pressable>
-          </View>
-
+                <Text style={[s.label, { color: dark ? '#9AB9FF' : palette.blue }]}>
+                  Mark all read
+                </Text>
+              </Pressable>
+            </View>
+          )}
+          {!unread && requestCount > 0 && (
+            <Text style={[s.inboxPending, s.small, { color: theme.muted }]}>
+              {requestCount} pending follow {requestCount === 1 ? 'request' : 'requests'}
+            </Text>
+          )}
+          {filters}
           <ScrollView
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{
@@ -828,7 +800,7 @@ export function NotificationDrawer({
                     (item.read ? '' : ', unread')
                   }
                   onPress={() =>
-                    closeThen(() => onOpen(item))
+                    onOpen(item)
                   }
                   style={({ pressed }) => [
                     s.notificationCard,
@@ -850,7 +822,7 @@ export function NotificationDrawer({
                     ]}
                   >
                     <Text style={s.kind}>
-                      {item.kind === 'event' ? 'DISCOVER' : 'REPLY'}
+                      {item.categoryLabel ?? (item.kind === 'event' ? 'DISCOVER' : 'REPLY')}
                     </Text>
                     {!item.read && <View style={s.cardDot} />}
                   </View>
@@ -904,7 +876,8 @@ export function NotificationDrawer({
               </SwipeNotification>
             ))}
 
-            {!items.length && !requestContent && (
+            {inboxStatus}
+            {!items.length && !requestContent && !inboxStatus && (
               <Text
                 style={[
                   s.notificationBody,
@@ -1050,13 +1023,47 @@ const s = StyleSheet.create({
     right: 0,
     top: 0,
     bottom: 0,
-    borderLeftWidth: 3,
-    borderLeftColor: palette.blue,
+    borderLeftWidth: 1,
+    borderTopWidth: 1,
+    borderTopLeftRadius: 20,
   },
   drawerTitle: {
     fontFamily: 'NohemiRegular',
-    fontSize: 25,
-    marginBottom: 4,
+    fontSize: 27,
+    flexShrink: 1,
+  },
+  inboxHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingHorizontal: 18,
+    paddingBottom: 12,
+  },
+  inboxClose: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderRadius: 22,
+  },
+  inboxSummary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginHorizontal: 18,
+    marginTop: -9,
+    marginBottom: 3,
+  },
+  inboxReadAction: {
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  inboxPending: {
+    marginHorizontal: 18,
+    marginBottom: 10,
   },
   small: {
     fontSize: 11,

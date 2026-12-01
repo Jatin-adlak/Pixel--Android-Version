@@ -1,0 +1,14 @@
+# PIXEL Android push
+
+The Android application identifier is `in.ac.sait.pixel`. Firebase registration and Expo Android credentials must use this identifier. The checkout is linked to the club-owned Expo project [@pixel-clubs-team/pixel](https://expo.dev/accounts/pixel-clubs-team/projects/pixel).
+
+1. Register the Android app `in.ac.sait.pixel` in the PIXEL Firebase project. Download its Android client file `google-services.json`. Set it as an EAS **file** environment variable named `PIXEL_GOOGLE_SERVICES_JSON` in the `preview` environment. For a local native build, place it under `frontend/` or set that variable to its path.
+2. In the linked PIXEL test Expo project, add the dedicated Firebase **FCM V1** service-account key under Android credentials for `in.ac.sait.pixel`. The two Firebase files have different uses. Keep the service-account key private and upload it only as the Expo credential.
+3. Set `EXPO_PUBLIC_API_URL` in the EAS `preview` environment to the reachable HTTPS origin for the PIXEL backend. Apply the notification migrations on that backend. Use the same settings for the `production` environment when preparing the release.
+4. From `frontend/`, run `npx eas-cli@latest build --platform android --profile preview`. Install the APK on a test Android phone with Google Play services. Sign in as a test member, open **Profile → Settings → Phone notifications**, tap **Enable on this phone**, and allow alerts. Enable **Campus announcements and uploads** to test a post. A member's category choices apply across their devices.
+5. On the test backend, enable `PIXEL_PUSH_ENABLED=true` for the notification worker. If Expo enhanced push security is enabled, add `EXPO_PUSH_ACCESS_TOKEN` as a private worker environment variable. Run `python manage.py process_notifications` once to test. Schedule this command on the host for delivery, 24-hour reminders and seven-day cleanup. Pick a cadence that fits delivery latency and the host's compute quotas.
+6. Publish a new test post after registering the phone, then run the worker. Verify the alert in the Android tray and tap it to open the item. Send a follow request from a second test account and confirm the tap opens **Follow requests** for the recipient. Repeat from the foreground and after closing the app. Sign out and confirm that future notices for that session stop reaching the phone. Check the worker and Expo receipts if delivery fails.
+
+The inbox remains available with Android push disabled. Expo Go, desktop web, and owner accounts skip Android device registration. Use synthetic accounts on a test backend for delivery checks.
+
+[Expo FCM setup](https://docs.expo.dev/push-notifications/fcm-credentials/) · [EAS build environment variables](https://docs.expo.dev/eas/environment-variables/) · [Expo push receipts](https://docs.expo.dev/push-notifications/sending-notifications/#push-receipts)

@@ -23,6 +23,8 @@ from rest_framework_simplejwt.settings import api_settings as jwt_settings
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.utils import get_md5_hash_password
 
+from apps.notifications.models import Device
+
 from . import services
 from .authentication import IsAdministrator, Onboarded
 from .models import (
@@ -251,10 +253,11 @@ class RefreshView(PublicView):
 
 
 class LogoutView(APIView):
+    @transaction.atomic
     def post(self, request):
-        AuthSession.objects.filter(id=request.auth.get("sid"), user=request.user).update(
-            revoked=True
-        )
+        session_id = request.auth.get("sid")
+        AuthSession.objects.filter(id=session_id, user=request.user).update(revoked=True)
+        Device.objects.filter(session_id=session_id, session__user=request.user).delete()
         AuditLog.objects.create(actor=request.user, action="logout")
         response = Response({"detail": "Signed out."})
         response.delete_cookie("pixel_refresh", path="/api/v1/auth/", samesite="Lax")

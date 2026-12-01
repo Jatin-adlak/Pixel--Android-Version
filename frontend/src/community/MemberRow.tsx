@@ -1,5 +1,5 @@
 import LoadingImage from "../pixel/loading/LoadingImage";
-import { Feather } from "@expo/vector-icons";
+import Feather from "@expo/vector-icons/Feather";
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { palette } from "../pixel/data";

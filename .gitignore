@@ -5,6 +5,8 @@
 credentials.json
 credentials/
 *service-account*.json
+*firebase-adminsdk*.json
+pixel-confidential/
 client_secret*.json
 google-services.json
 GoogleService-Info.plist
@@ -12,6 +14,8 @@ GoogleService-Info.plist
 *.key
 *.jks
 *.keystore
+*.p12
+*.p8
 
 # Python
 .venv/
@@ -50,3 +54,8 @@ Thumbs.db
 # Local editor configuration and manual backups
 .vscode/
 /frontend/src/app/layout backupt.txt
+
+# Local report screenshots and test-capture launcher
+/docs/live-app-test-screenshots/
+/docs/report-test-evidence.png
+/docs/Run Report Tests.bat

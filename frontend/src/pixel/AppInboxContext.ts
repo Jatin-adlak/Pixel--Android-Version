@@ -1,10 +1,12 @@
 import { createContext, useContext } from "react";
+import type { PhoneNotifications } from "../notifications/types";
 
 type InboxContext = {
   dark: boolean;
   refraction: boolean;
   count: number;
   open: () => void;
+  phone: PhoneNotifications;
   setDark: (value: boolean) => void;
   setRefraction: (value: boolean) => void;
 };

@@ -35,9 +35,9 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <AuthProvider>
-          <AppInboxProvider>
-            <MomentAudioProvider>
-              <AppNavigationProvider>
+          <AppNavigationProvider>
+            <AppInboxProvider>
+              <MomentAudioProvider>
                 <View
                   style={{ flex: 1, backgroundColor: "#181A1D" }}
                   onLayout={onLayout}
@@ -58,9 +58,9 @@ export default function RootLayout() {
 
                   {intro && <BrandIntro onDone={finish} />}
                 </View>
-              </AppNavigationProvider>
-            </MomentAudioProvider>
-          </AppInboxProvider>
+              </MomentAudioProvider>
+            </AppInboxProvider>
+          </AppNavigationProvider>
         </AuthProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

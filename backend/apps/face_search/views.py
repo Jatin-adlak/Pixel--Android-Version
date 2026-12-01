@@ -14,6 +14,7 @@ from apps.community.queries import MemberView, content, page, visible
 
 from .models import FaceSearchJob, FaceWorkerState
 from .storage import CONSENT_VERSION, MAX_QUERY_BYTES, query_path, remove_query, source_key
+from .terminal import finish_jobs
 
 
 def worker_ready():
@@ -39,9 +40,14 @@ def owned_job(request, pk):
     )
     if job.expires_at <= timezone.now():
         remove_query(job.pk)
-        job.results = []
-        job.status = "expired"
-        job.save(update_fields=["results", "status"])
+        finish_jobs(
+            FaceSearchJob.objects.filter(pk=job.pk, expires_at__lte=timezone.now()).exclude(
+                status="expired"
+            ),
+            "expired",
+            results=[],
+        )
+        job.refresh_from_db()
     return job
 
 
@@ -126,7 +132,7 @@ class FaceSearchCreate(MemberView):
         for old in expired:
             if old.worker_node == settings.FACE_WORKER_NODE_ID:
                 remove_query(old.pk)
-        expired.update(status="expired", results=[])
+        finish_jobs(expired, "expired", results=[])
         job = FaceSearchJob(
             worker_node=settings.FACE_WORKER_NODE_ID,
             user=request.user,

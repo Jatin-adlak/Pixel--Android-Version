@@ -5,7 +5,7 @@ import { api } from "./api";
 import { useAuth } from "./AuthProvider";
 import type { CampusUser } from "./types";
 import { Action, AuthPage, authStyles as s, Field, Message } from "./ui";
-import { Feather } from "@expo/vector-icons";
+import Feather from "@expo/vector-icons/Feather";
 import { useAppInbox } from "../pixel/AppInboxContext";
 import DesignedButton from "../pixel/DesignedButton";
 import { palette } from "../pixel/data";

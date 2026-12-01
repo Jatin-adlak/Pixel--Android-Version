@@ -44,6 +44,7 @@ class SavedView(MemberView):
 
 
 class FollowView(MemberView):
+    @transaction.atomic
     def put(self, request, username):
         user = get_object_or_404(
             User,

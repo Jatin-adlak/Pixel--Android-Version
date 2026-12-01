@@ -14,6 +14,7 @@ from rest_framework.views import APIView
 
 from apps.accounts.authentication import IsAdministrator
 from apps.accounts.models import AuditLog, User
+from apps.notifications.events import publication_notice
 
 from .drive import change_drive_file, upload_media
 from .media import delivery_url, drive_session
@@ -368,14 +369,19 @@ class AdminContentViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdministrator]
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
+    @transaction.atomic
     def perform_create(self, serializer):
-        serializer.save()
+        item = serializer.save()
+        publication_notice(item, self.request.user)
         AuditLog.objects.create(
             actor=self.request.user, action=f"{serializer.Meta.model._meta.model_name}_created"
         )
 
+    @transaction.atomic
     def perform_update(self, serializer):
-        serializer.save()
+        was_published = serializer.instance.published
+        item = serializer.save()
+        publication_notice(item, self.request.user, was_published=was_published)
         AuditLog.objects.create(
             actor=self.request.user, action=f"{serializer.Meta.model._meta.model_name}_updated"
         )

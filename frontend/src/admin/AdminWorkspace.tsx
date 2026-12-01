@@ -1,5 +1,5 @@
 import Modal from "../pixel/AppModal";
-import { Feather } from "@expo/vector-icons";
+import Feather from "@expo/vector-icons/Feather";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Image,

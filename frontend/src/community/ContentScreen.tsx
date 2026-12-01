@@ -1,7 +1,7 @@
 import PostCarousel from "./PostCarousel";
 import SavedPublicationGrid from "./SavedPublicationGrid";
 import Modal from "../pixel/AppModal";
-import { Feather } from "@expo/vector-icons";
+import Feather from "@expo/vector-icons/Feather";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -20,6 +20,7 @@ import {
 import { api, API_URL } from "../auth/api";
 import { useAuth } from "../auth/AuthProvider";
 import { palette, type Tab } from "../pixel/data";
+import { useAppNavigation } from "../pixel/AppNavigation";
 import MomentsScreen from "../pixel/MomentsScreen";
 import ProfileHeader from "../pixel/ProfileHeader";
 import BackNavigation from "../pixel/BackNavigation";
@@ -33,6 +34,7 @@ import LoadingImage from "../pixel/loading/LoadingImage";
 import { ContentSkeleton, PixelMotionLoader } from "../pixel/loading/Loading";
 import LiquidPage from "../pixel/LiquidPage";
 import EventDetails from "./EventDetails";
+import SpotlightReminder from "./SpotlightReminder";
 import FaceSearchControl from "./FaceSearchControl";
 import PostActions from "./PostActions";
 import PrivatePictures from "./PrivatePictures";
@@ -92,6 +94,7 @@ export default function ContentScreen({
   const theme = dark ? palette.dark : palette.light;
   const { user } = useAuth();
   const shared = useLocalSearchParams<{ publication?: string }>();
+  const { destination } = useAppNavigation();
   const [items, setItems] = useState<Publication[]>([]);
   const [events, setEvents] = useState<CampusEvent[]>([]);
   const [next, setNext] = useState<string | null>(null);
@@ -135,14 +138,54 @@ export default function ContentScreen({
   const [busy, setBusy] = useState(false);
   const [own, setOwn] = useState<Member | null>(null);
   useEffect(() => {
-    if (!shared.publication || !/^[0-9a-f-]{36}$/i.test(shared.publication))
+    if (destination || !shared.publication || !/^[0-9a-f-]{36}$/i.test(shared.publication))
       return;
     void api<Publication>(`/publications/${shared.publication}/`)
       .then((item) =>
         item.kind === "post" ? setOpenedPost(item) : setPhoto(item),
       )
       .catch((e) => setError(e.message));
-  }, [shared.publication]);
+  }, [destination, shared.publication]);
+  useEffect(() => {
+    if (!destination?.id) return;
+    const { type, id, event_id, publication_id, username, action, message } = destination;
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    const open = async () => {
+      if (type === "gallery" || type === "spotlight" || type === "face_search") {
+        const path = type === "spotlight" ? `/spotlights/${id}/` : `/events/${event_id ?? id}/`;
+        const item = await api<CampusEvent>(path, options);
+        if (controller.signal.aborted) return;
+        setEvent(item);
+        if (action === "view_matches") {
+          setFaceResults({ eventId: item.id, path: `/face-search/${id}/results/` });
+        }
+        if (message) setError(message);
+      } else if (type === "profile" && username) {
+        const item = await api<Member>(`/members/${encodeURIComponent(username)}/`, options);
+        if (!controller.signal.aborted) setMember(item);
+      } else if (type === "comment" && publication_id) {
+        const [item, comment, page] = await Promise.all([
+          api<Publication>(`/publications/${publication_id}/`, options),
+          api<Discussion>(`/comments/${id}/`, options),
+          api<Page<Discussion>>(`/publications/${publication_id}/comments/`, options),
+        ]);
+        if (controller.signal.aborted) return;
+        setDiscussion(item);
+        setComments([comment, ...page.results.filter((row) => row.id !== comment.id)]);
+        setCommentNext(page.next);
+      } else if (type === "publication") {
+        const item = await api<Publication>(`/publications/${id}/`, options);
+        if (controller.signal.aborted) return;
+        if (item.kind === "post") setOpenedPost(item);
+        else setPhoto(item);
+      }
+    };
+    void open().catch((error) => {
+      if (!controller.signal.aborted) setError(error.message);
+    });
+    return () => controller.abort();
+  }, [destination]);
   useEffect(() => {
     if (!inbox) return;
     void api<Page<{ id: number; user: Person; mandatory: boolean }>>(
@@ -758,6 +801,9 @@ export default function ContentScreen({
             }
           />
         )}
+        {event && tab === "Spotlight" && (
+          <SpotlightReminder key={event.id} event={event} dark={dark} />
+        )}
         {momentsFeed && (
           <Pressable
             accessibilityRole="button"
@@ -1233,7 +1279,10 @@ export default function ContentScreen({
                     const p = await api<Page<Discussion>>(
                       commentNext.replace(`${API_URL}/api/v1`, ""),
                     );
-                    setComments((old) => [...old, ...p.results]);
+                    setComments((old) => [
+                      ...old,
+                      ...p.results.filter((item) => !old.some((row) => row.id === item.id)),
+                    ]);
                     setCommentNext(p.next);
                   })
                 }

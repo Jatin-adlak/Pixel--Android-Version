@@ -1,5 +1,5 @@
 import Modal from "../pixel/AppModal";
-import { Feather } from "@expo/vector-icons";
+import Feather from "@expo/vector-icons/Feather";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Image, PanResponder, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";

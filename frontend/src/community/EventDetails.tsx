@@ -1,4 +1,4 @@
-import { Feather } from "@expo/vector-icons";
+import Feather from "@expo/vector-icons/Feather";
 import { Linking, Text, View } from "react-native";
 import LoadingImage from "../pixel/loading/LoadingImage";
 import DesignedButton from "../pixel/DesignedButton";

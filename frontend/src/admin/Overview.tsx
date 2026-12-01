@@ -1,4 +1,4 @@
-import { Feather } from "@expo/vector-icons";
+import Feather from "@expo/vector-icons/Feather";
 import { Pressable, Text, View } from "react-native";
 import type { Summary } from "./types";
 import { Button, Copy, Panel, u, useAdminTheme } from "./ui";

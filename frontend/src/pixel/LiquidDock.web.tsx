@@ -1,4 +1,4 @@
-import { Feather } from "@expo/vector-icons";
+import Feather from "@expo/vector-icons/Feather";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { RefObject, ComponentRef } from "react";
 import { Animated, PanResponder, Pressable, View } from "react-native";

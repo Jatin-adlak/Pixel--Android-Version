@@ -17,6 +17,7 @@ from apps.community.models import Publication
 
 from .models import FaceSearchJob, PhotoFaceIndex
 from .storage import query_path, remove_query, source_key
+from .terminal import finish_jobs
 from .vectors import exact_scores, replace_embeddings
 
 
@@ -82,18 +83,19 @@ def index_photo(photo, engine):
 def cleanup():
     now = timezone.now()
     local_jobs = FaceSearchJob.objects.filter(worker_node=settings.FACE_WORKER_NODE_ID)
-    stale = local_jobs.filter(status="processing", lease_until__lt=now)
+    stale = local_jobs.filter(status="processing", lease_until__lt=now, expires_at__gt=now)
     for job in stale:
         remove_query(job.pk)
-    stale.update(
-        status="failed",
+    finish_jobs(
+        stale,
+        "failed",
         error="Matching was interrupted. Please upload your photo again.",
         results=[],
     )
     expired = local_jobs.filter(expires_at__lte=now).exclude(status="expired")
     for job in expired:
         remove_query(job.pk)
-    expired.update(status="expired", results=[])
+    finish_jobs(expired, "expired", results=[])
     # Delete obsolete biometrics as soon as their photograph is unavailable/unpublished.
     PhotoFaceIndex.objects.filter(photo__available=False).delete()
     PhotoFaceIndex.objects.filter(photo__published=False).delete()
@@ -240,15 +242,16 @@ def process_job(job_id, heartbeat=lambda: None):
         if total and skipped == total:
             raise RuntimeError("No event photographs could be read.")
         # Cancellation/withdrawal may race with the last image. A conditional update prevents resurrection.
-        FaceSearchJob.objects.filter(
-            pk=job.pk,
-            status="processing",
-            user__is_active=True,
-            user__email_verified=True,
-            event__published=True,
-            expires_at__gt=timezone.now(),
-        ).update(
-            status="complete",
+        finish_jobs(
+            FaceSearchJob.objects.filter(
+                pk=job.pk,
+                status="processing",
+                user__is_active=True,
+                user__email_verified=True,
+                event__published=True,
+                expires_at__gt=timezone.now(),
+            ),
+            "complete",
             phase="Matching complete",
             results=matches,
             expires_at=timezone.now() + timedelta(minutes=15),
@@ -260,8 +263,14 @@ def process_job(job_id, heartbeat=lambda: None):
             if isinstance(exc, FaceInputError)
             else "Matching could not finish. Please try again with a clear photo."
         )
-        FaceSearchJob.objects.filter(pk=job.pk, status="processing").update(
-            status="failed", error=message[:300], results=[], lease_until=None
+        finish_jobs(
+            FaceSearchJob.objects.filter(
+                pk=job.pk, status="processing", expires_at__gt=timezone.now()
+            ),
+            "failed",
+            error=message[:300],
+            results=[],
+            lease_until=None,
         )
     finally:
         remove_query(job.pk)

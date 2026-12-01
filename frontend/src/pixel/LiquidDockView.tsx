@@ -1,9 +1,9 @@
-import { Feather } from "@expo/vector-icons";
+import Feather from "@expo/vector-icons/Feather";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject, ComponentRef } from "react";
 import { makeImageFromView } from "@shopify/react-native-skia";
 import type { SkImage } from "@shopify/react-native-skia";
-import { PanResponder, Platform, Pressable, View } from "react-native";
+import { AppState, PanResponder, Platform, Pressable, View } from "react-native";
 import { useSharedValue, withSpring } from "react-native-reanimated";
 import { GlassScene, hiddenBox } from "./GlassScene";
 import { useAppInbox } from "./AppInboxContext";
@@ -31,10 +31,14 @@ export default function LiquidDock({
   useEffect(() => {
     if (Platform.OS === "web" || !surfaceRef || !refraction) return;
     let active = true;
+    let foreground = AppState.currentState === "active";
+    const subscription = AppState.addEventListener("change", (state) => {
+      foreground = state === "active";
+    });
     let timer: ReturnType<typeof setTimeout>;
     const capture = async () => {
       try {
-        if (surfaceRef.current && container.current) {
+        if (foreground && surfaceRef.current && container.current) {
           const source = surfaceRef.current;
           const dock = container.current;
           const [sourceBox, dockBox] = await Promise.all(
@@ -48,6 +52,10 @@ export default function LiquidDock({
           const image = await makeImageFromView(
             surfaceRef as unknown as Parameters<typeof makeImageFromView>[0],
           );
+          if ((!active || !foreground) && image) {
+            image.dispose();
+            return;
+          }
           if (active && image)
             setBackdrop({
               image,
@@ -62,13 +70,16 @@ export default function LiquidDock({
       } catch {
         // Keep the last valid rendered scene while a view mounts or resizes.
       } finally {
-        if (active) timer = setTimeout(capture, 120);
+        // Screen readbacks are expensive on Android. The selection spring still
+        // animates on the UI thread between these lower-frequency snapshots.
+        if (active) timer = setTimeout(capture, 350);
       }
     };
     void capture();
     return () => {
       active = false;
       clearTimeout(timer);
+      subscription.remove();
     };
   }, [surfaceRef, refraction]);
   const dockWidth = Math.min(width - 36, 440);
