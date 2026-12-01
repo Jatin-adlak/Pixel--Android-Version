@@ -24,6 +24,8 @@ def main():
         os.setuid(10001)
     if not os.access(private, os.W_OK):
         raise RuntimeError("The private volume must be writable by container UID 10001.")
+    # libpq and other libraries must not inherit /root after the privilege drop.
+    os.environ["HOME"] = str(private)
     port = int(os.environ.get("PORT", "8000"))
     if not 1 <= port <= 65535:
         raise ValueError("PORT must be between 1 and 65535.")
